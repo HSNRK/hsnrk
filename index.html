@@ -1,1 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Haber Panelim</title>
+<style>
+body { font-family: Arial; background:#111; color:#eee; padding:20px; }
+h2 { border-bottom:1px solid #444; }
+a { display:block; color:#4da6ff; margin:5px 0; text-decoration:none; }
+button { padding:10px; margin-top:10px; }
+</style>
+</head>
 
+<body>
+
+<h1>📊 Haber Panelim</h1>
+
+<h2>Ekonomi</h2>
+<a href="https://www.bloomberg.com" target="_blank">Bloomberg</a>
+<a href="https://www.cnbc.com" target="_blank">CNBC</a>
+
+<h2>Teknoloji</h2>
+<a href="https://techcrunch.com" target="_blank">TechCrunch</a>
+<a href="https://www.theverge.com" target="_blank">The Verge</a>
+
+<h2>Gündem</h2>
+<a href="https://www.bbc.com" target="_blank">BBC</a>
+<a href="https://www.ntv.com.tr" target="_blank">NTV</a>
+
+<button onclick="bildirimIste()">Bildirimleri Aç</button>
+
+<script>
+function bildirimIste(){
+  Notification.requestPermission().then(p => {
+    if(p === "granted"){
+      alert("Bildirim aktif");
+      baslat();
+    }
+  });
+}
+
+function baslat(){
+  setInterval(() => {
+    new Notification("Haber zamanı!", {
+      body: "Güncellemeleri kontrol et"
+    });
+  }, 3600000);
+}
+</script>
+
+</body>
+</html>
