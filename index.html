@@ -2,50 +2,212 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Haber Panelim</title>
+
 <style>
-body { font-family: Arial; background:#111; color:#eee; padding:20px; }
-h2 { border-bottom:1px solid #444; }
-a { display:block; color:#4da6ff; margin:5px 0; text-decoration:none; }
-button { padding:10px; margin-top:10px; }
+body {
+  margin:0;
+  font-family: -apple-system, Arial;
+  background:#0f172a;
+  color:white;
+}
+
+header {
+  padding:15px;
+  font-size:20px;
+  font-weight:bold;
+}
+
+.container {
+  padding:15px;
+}
+
+.card {
+  background:#1e293b;
+  padding:15px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+
+h2 {
+  margin-top:0;
+  font-size:16px;
+  color:#94a3b8;
+}
+
+a {
+  display:flex;
+  justify-content:space-between;
+  text-decoration:none;
+  color:white;
+  padding:10px;
+  border-radius:8px;
+}
+
+a:hover {
+  background:#334155;
+}
+
+.star {
+  cursor:pointer;
+}
+
+button {
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:10px;
+  background:#3b82f6;
+  color:white;
+  margin-top:10px;
+}
+
+.small {
+  font-size:12px;
+  color:#94a3b8;
+}
 </style>
 </head>
 
 <body>
 
-<h1>📊 Haber Panelim</h1>
+<header>📊 Haber Panelim</header>
 
+<div class="container">
+
+<div class="card">
+<h2>⭐ Favoriler</h2>
+<div id="favorites"></div>
+</div>
+
+<div class="card">
+<h2>🕒 Son Tıklananlar</h2>
+<div id="recent"></div>
+</div>
+
+<div class="card">
 <h2>Ekonomi</h2>
-<a href="https://www.bloomberg.com" target="_blank">Bloomberg</a>
-<a href="https://www.cnbc.com" target="_blank">CNBC</a>
+<div id="ekonomi"></div>
+</div>
 
+<div class="card">
 <h2>Teknoloji</h2>
-<a href="https://techcrunch.com" target="_blank">TechCrunch</a>
-<a href="https://www.theverge.com" target="_blank">The Verge</a>
+<div id="teknoloji"></div>
+</div>
 
-<h2>Gündem</h2>
-<a href="https://www.bbc.com" target="_blank">BBC</a>
-<a href="https://www.ntv.com.tr" target="_blank">NTV</a>
+<button onclick="bildirim()">Bildirim Aç</button>
 
-<button onclick="bildirimIste()">Bildirimleri Aç</button>
+</div>
 
 <script>
-function bildirimIste(){
-  Notification.requestPermission().then(p => {
-    if(p === "granted"){
-      alert("Bildirim aktif");
-      baslat();
+
+const links = {
+  ekonomi: [
+    {name:"Bloomberg", url:"https://www.bloomberg.com"},
+    {name:"CNBC", url:"https://www.cnbc.com"}
+  ],
+  teknoloji: [
+    {name:"TechCrunch", url:"https://techcrunch.com"},
+    {name:"The Verge", url:"https://theverge.com"}
+  ]
+};
+
+let favorites = JSON.parse(localStorage.getItem("fav")) || [];
+let recent = JSON.parse(localStorage.getItem("recent")) || [];
+
+function render() {
+  renderLinks("ekonomi");
+  renderLinks("teknoloji");
+  renderFav();
+  renderRecent();
+}
+
+function renderLinks(cat){
+  const el = document.getElementById(cat);
+  el.innerHTML = "";
+
+  links[cat].forEach(link=>{
+    const div = document.createElement("a");
+    div.href = link.url;
+    div.target = "_blank";
+
+    div.innerHTML = `
+      ${link.name}
+      <span class="star">⭐</span>
+    `;
+
+    div.onclick = () => addRecent(link);
+
+    div.querySelector(".star").onclick = (e) => {
+      e.preventDefault();
+      toggleFav(link);
+    };
+
+    el.appendChild(div);
+  });
+}
+
+function toggleFav(link){
+  const exists = favorites.find(l=>l.url===link.url);
+
+  if(exists){
+    favorites = favorites.filter(l=>l.url!==link.url);
+  } else {
+    favorites.push(link);
+  }
+
+  localStorage.setItem("fav", JSON.stringify(favorites));
+  renderFav();
+}
+
+function renderFav(){
+  const el = document.getElementById("favorites");
+  el.innerHTML = "";
+
+  favorites.forEach(link=>{
+    const a = document.createElement("a");
+    a.href = link.url;
+    a.target="_blank";
+    a.innerText = link.name;
+    el.appendChild(a);
+  });
+}
+
+function addRecent(link){
+  recent.unshift(link);
+  recent = recent.slice(0,5);
+  localStorage.setItem("recent", JSON.stringify(recent));
+  renderRecent();
+}
+
+function renderRecent(){
+  const el = document.getElementById("recent");
+  el.innerHTML = "";
+
+  recent.forEach(link=>{
+    const a = document.createElement("a");
+    a.href = link.url;
+    a.target="_blank";
+    a.innerText = link.name;
+    el.appendChild(a);
+  });
+}
+
+function bildirim(){
+  Notification.requestPermission().then(p=>{
+    if(p==="granted"){
+      setInterval(()=>{
+        new Notification("Haber zamanı!", {
+          body:"Güncellemeleri kontrol et"
+        });
+      },3600000);
     }
   });
 }
 
-function baslat(){
-  setInterval(() => {
-    new Notification("Haber zamanı!", {
-      body: "Güncellemeleri kontrol et"
-    });
-  }, 3600000);
-}
+render();
+
 </script>
 
 </body>
