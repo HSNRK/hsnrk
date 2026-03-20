@@ -8,7 +8,7 @@
 <style>
 body {
   margin:0;
-  font-family: -apple-system, Arial;
+  font-family:-apple-system, Arial;
   background:#0f172a;
   color:white;
 }
@@ -19,9 +19,7 @@ header {
   font-weight:bold;
 }
 
-.container {
-  padding:15px;
-}
+.container { padding:15px; }
 
 .card {
   background:#1e293b;
@@ -30,42 +28,29 @@ header {
   margin-bottom:15px;
 }
 
-h2 {
-  margin-top:0;
-  font-size:16px;
-  color:#94a3b8;
-}
-
-a {
-  display:flex;
-  justify-content:space-between;
-  text-decoration:none;
-  color:white;
+input {
+  width:100%;
   padding:10px;
+  margin-top:5px;
   border-radius:8px;
-}
-
-a:hover {
-  background:#334155;
-}
-
-.star {
-  cursor:pointer;
+  border:none;
 }
 
 button {
+  margin-top:10px;
+  padding:10px;
   width:100%;
-  padding:12px;
   border:none;
-  border-radius:10px;
+  border-radius:8px;
   background:#3b82f6;
   color:white;
-  margin-top:10px;
 }
 
-.small {
-  font-size:12px;
-  color:#94a3b8;
+a {
+  display:block;
+  padding:8px;
+  text-decoration:none;
+  color:#4da6ff;
 }
 </style>
 </head>
@@ -77,93 +62,48 @@ button {
 <div class="container">
 
 <div class="card">
-<h2>⭐ Favoriler</h2>
+<h3>➕ Link Ekle</h3>
+<input id="name" placeholder="Site adı">
+<input id="url" placeholder="URL">
+<button onclick="addLink()">Ekle</button>
+</div>
+
+<div class="card">
+<h3>⭐ Favoriler</h3>
 <div id="favorites"></div>
 </div>
 
 <div class="card">
-<h2>🕒 Son Tıklananlar</h2>
-<div id="recent"></div>
+<h3>📰 Otomatik Haberler</h3>
+<div id="news"></div>
 </div>
-
-<div class="card">
-<h2>Ekonomi</h2>
-<div id="ekonomi"></div>
-</div>
-
-<div class="card">
-<h2>Teknoloji</h2>
-<div id="teknoloji"></div>
-</div>
-
-<button onclick="bildirim()">Bildirim Aç</button>
 
 </div>
 
 <script>
 
-const links = {
-  ekonomi: [
-    {name:"Bloomberg", url:"https://www.bloomberg.com"},
-    {name:"CNBC", url:"https://www.cnbc.com"}
-  ],
-  teknoloji: [
-    {name:"TechCrunch", url:"https://techcrunch.com"},
-    {name:"The Verge", url:"https://theverge.com"}
-  ]
-};
+// RSS kaynakları
+const feeds = [
+  "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+  "https://feeds.bbci.co.uk/news/world/rss.xml"
+];
 
 let favorites = JSON.parse(localStorage.getItem("fav")) || [];
-let recent = JSON.parse(localStorage.getItem("recent")) || [];
 
-function render() {
-  renderLinks("ekonomi");
-  renderLinks("teknoloji");
-  renderFav();
-  renderRecent();
-}
+function addLink(){
+  const name = document.getElementById("name").value;
+  const url = document.getElementById("url").value;
 
-function renderLinks(cat){
-  const el = document.getElementById(cat);
-  el.innerHTML = "";
+  if(!name || !url) return;
 
-  links[cat].forEach(link=>{
-    const div = document.createElement("a");
-    div.href = link.url;
-    div.target = "_blank";
-
-    div.innerHTML = `
-      ${link.name}
-      <span class="star">⭐</span>
-    `;
-
-    div.onclick = () => addRecent(link);
-
-    div.querySelector(".star").onclick = (e) => {
-      e.preventDefault();
-      toggleFav(link);
-    };
-
-    el.appendChild(div);
-  });
-}
-
-function toggleFav(link){
-  const exists = favorites.find(l=>l.url===link.url);
-
-  if(exists){
-    favorites = favorites.filter(l=>l.url!==link.url);
-  } else {
-    favorites.push(link);
-  }
-
+  favorites.push({name, url});
   localStorage.setItem("fav", JSON.stringify(favorites));
   renderFav();
 }
 
 function renderFav(){
   const el = document.getElementById("favorites");
-  el.innerHTML = "";
+  el.innerHTML="";
 
   favorites.forEach(link=>{
     const a = document.createElement("a");
@@ -174,39 +114,58 @@ function renderFav(){
   });
 }
 
-function addRecent(link){
-  recent.unshift(link);
-  recent = recent.slice(0,5);
-  localStorage.setItem("recent", JSON.stringify(recent));
-  renderRecent();
-}
+async function loadRSS(){
+  const container = document.getElementById("news");
+  container.innerHTML = "Yükleniyor...";
 
-function renderRecent(){
-  const el = document.getElementById("recent");
-  el.innerHTML = "";
+  for(let feed of feeds){
+    try{
+      const res = await fetch("https://api.allorigins.win/get?url=" + encodeURIComponent(feed));
+      const data = await res.json();
 
-  recent.forEach(link=>{
-    const a = document.createElement("a");
-    a.href = link.url;
-    a.target="_blank";
-    a.innerText = link.name;
-    el.appendChild(a);
-  });
-}
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(data.contents, "text/xml");
 
-function bildirim(){
-  Notification.requestPermission().then(p=>{
-    if(p==="granted"){
-      setInterval(()=>{
-        new Notification("Haber zamanı!", {
-          body:"Güncellemeleri kontrol et"
-        });
-      },3600000);
+      const items = xml.querySelectorAll("item");
+
+      items.forEach((item, i)=>{
+        if(i > 4) return;
+
+        const title = item.querySelector("title").textContent;
+        const link = item.querySelector("link").textContent;
+
+        const div = document.createElement("div");
+
+        div.innerHTML = `
+          <a href="${link}" target="_blank">${title}</a>
+          <button onclick="translate(this, '${title}')">TR</button>
+        `;
+
+        container.appendChild(div);
+      });
+
+    }catch(e){
+      console.log(e);
     }
-  });
+  }
 }
 
-render();
+// Basit çeviri
+async function translate(btn, text){
+  btn.innerText = "Çevriliyor...";
+
+  try{
+    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|tr`);
+    const data = await res.json();
+
+    btn.parentElement.innerHTML += `<div>${data.responseData.translatedText}</div>`;
+  }catch{
+    btn.innerText = "Hata";
+  }
+}
+
+renderFav();
+loadRSS();
 
 </script>
 
