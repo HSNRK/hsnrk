@@ -48,9 +48,14 @@ button {
 
 a {
   display:block;
-  padding:8px;
+  padding:10px;
   text-decoration:none;
   color:#4da6ff;
+}
+
+.small {
+  font-size:12px;
+  color:#94a3b8;
 }
 </style>
 </head>
@@ -74,9 +79,12 @@ a {
 </div>
 
 <div class="card">
-<h3>📰 Otomatik Haberler</h3>
-<div id="news"></div>
+<h3>📰 Haber Akışı</h3>
+<button onclick="filterShort()">Sadece kısa haberler</button>
+<div id="news">Yükleniyor...</div>
 </div>
+
+<button onclick="bildirim()">Bildirim Aç</button>
 
 </div>
 
@@ -90,6 +98,7 @@ const feeds = [
 
 let favorites = JSON.parse(localStorage.getItem("fav")) || [];
 
+// FAVORİ EKLE
 function addLink(){
   const name = document.getElementById("name").value;
   const url = document.getElementById("url").value;
@@ -101,6 +110,7 @@ function addLink(){
   renderFav();
 }
 
+// FAVORİ GÖSTER
 function renderFav(){
   const el = document.getElementById("favorites");
   el.innerHTML="";
@@ -114,9 +124,12 @@ function renderFav(){
   });
 }
 
+// RSS YÜKLE (TEK AKIŞ)
 async function loadRSS(){
   const container = document.getElementById("news");
   container.innerHTML = "Yükleniyor...";
+
+  let allNews = [];
 
   for(let feed of feeds){
     try{
@@ -128,29 +141,44 @@ async function loadRSS(){
 
       const items = xml.querySelectorAll("item");
 
-      items.forEach((item, i)=>{
-        if(i > 4) return;
-
-        const title = item.querySelector("title").textContent;
-        const link = item.querySelector("link").textContent;
-
-        const div = document.createElement("div");
-
-        div.innerHTML = `
-          <a href="${link}" target="_blank">${title}</a>
-          <button onclick="translate(this, '${title}')">TR</button>
-        `;
-
-        container.appendChild(div);
+      items.forEach(item=>{
+        allNews.push({
+          title: item.querySelector("title").textContent,
+          link: item.querySelector("link").textContent,
+          date: new Date(item.querySelector("pubDate").textContent)
+        });
       });
 
-    }catch(e){
-      console.log(e);
-    }
+    }catch(e){}
   }
+
+  allNews.sort((a,b)=> b.date - a.date);
+
+  container.innerHTML = "";
+
+  allNews.slice(0,15).forEach(news=>{
+    const div = document.createElement("div");
+
+    div.innerHTML = `
+      <a href="${news.link}" target="_blank">${news.title}</a>
+      <button onclick="translate(this, '${news.title.replace(/'/g, "")}')">TR</button>
+      <hr>
+    `;
+
+    container.appendChild(div);
+  });
 }
 
-// Basit çeviri
+// KISA FİLTRE
+function filterShort(){
+  document.querySelectorAll("#news div").forEach(div=>{
+    if(div.innerText.length > 120){
+      div.style.display = "none";
+    }
+  });
+}
+
+// BASİT ÇEVİRİ
 async function translate(btn, text){
   btn.innerText = "Çevriliyor...";
 
@@ -158,10 +186,25 @@ async function translate(btn, text){
     const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|tr`);
     const data = await res.json();
 
-    btn.parentElement.innerHTML += `<div>${data.responseData.translatedText}</div>`;
+    btn.parentElement.innerHTML += `<div class="small">${data.responseData.translatedText}</div>`;
+    btn.remove();
+
   }catch{
     btn.innerText = "Hata";
   }
+}
+
+// BİLDİRİM
+function bildirim(){
+  Notification.requestPermission().then(p=>{
+    if(p==="granted"){
+      setInterval(()=>{
+        new Notification("Haber zamanı!", {
+          body:"Kontrol et"
+        });
+      },3600000);
+    }
+  });
 }
 
 renderFav();
